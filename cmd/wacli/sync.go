@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	appPkg "github.com/openclaw/wacli/internal/app"
@@ -26,6 +27,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 	var webhookSecret string
 	var webhookAllowPrivate bool
 	var webhookEventsFlag string
+	var onMessageFlag string
 	var sendSpacingFlag string
 	var storage syncStorageLimitFlags
 
@@ -46,6 +48,12 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 			}
 			if cmd.Flags().Changed("webhook-events") && webhookURL == "" {
 				return fmt.Errorf("--webhook-events requires --webhook")
+			}
+			var onMessage []string
+			if cmd.Flags().Changed("on-message") {
+				if onMessage, err = appPkg.ParseSyncOnMessage(onMessageFlag); err != nil {
+					return err
+				}
 			}
 			webhookEvents, err := appPkg.ParseSyncWebhookEvents(webhookEventsFlag)
 			if err != nil {
@@ -124,6 +132,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 				WebhookSecret:       webhookSecret,
 				WebhookAllowPrivate: webhookAllowPrivate,
 				WebhookEvents:       webhookEvents,
+				OnMessage:           onMessage,
 			})
 			if err != nil {
 				return err
@@ -155,6 +164,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&webhookSecret, "webhook-secret", "", "HMAC-SHA256 secret for X-Wacli-Signature header")
 	cmd.Flags().BoolVar(&webhookAllowPrivate, "webhook-allow-private", false, "allow webhook URLs that resolve to localhost or private networks")
 	cmd.Flags().StringVar(&webhookEventsFlag, "webhook-events", string(appPkg.SyncWebhookEventMessage), "comma-separated event types to POST: message, receipt, chat_presence")
+	cmd.Flags().StringVar(&onMessageFlag, "on-message", "", "command to run for each incoming message, e.g. 'terminal-notifier -title {chat} -message {text}'; placeholders: {"+strings.Join(appPkg.SyncOnMessagePlaceholders, "} {")+"}")
 	cmd.Flags().Int64Var(&storage.maxMessages, "max-messages", 0, "maximum total messages to keep in the local DB before sync stops (0 = unlimited, or WACLI_SYNC_MAX_MESSAGES)")
 	cmd.Flags().StringVar(&storage.maxDBSize, "max-db-size", "", "maximum wacli.db disk usage before sync stops, e.g. 500MB or 2GB (default: WACLI_SYNC_MAX_DB_SIZE or unlimited)")
 	return cmd

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sync: add `--on-message CMD` to run a command for each incoming live message, with `{chat}`, `{sender}`, `{text}`, `{chat_jid}`, `{sender_jid}`, `{id}`, `{media}`, and `{time}` placeholders filled in per message (e.g. desktop notifications). The command runs without a shell, so message text stays one literal argument; own messages and status broadcasts are skipped.
+
 - Dependencies: refresh eligible WhatsApp, SQLite, Go support and SQL tooling modules, pnpm, Node build tooling, GoReleaser, and the vulnerability scanner after the 48-hour cooldown; retain Go 1.27.0 and Node 24 minimums.
 
 - Calls: preserve call history and caller identities when hidden-user chats are reconciled with phone-number chats. Thanks @rsampayo (#571).

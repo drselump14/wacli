@@ -67,8 +67,10 @@ func newSyncWebhookSafeHTTPClient() *http.Client {
 	return client
 }
 
+// syncWebhookEnabled reports whether live events need the delivery queue:
+// for a webhook URL, an --on-message command, or both.
 func syncWebhookEnabled(opts SyncOptions) bool {
-	return strings.TrimSpace(opts.WebhookURL) != ""
+	return strings.TrimSpace(opts.WebhookURL) != "" || syncOnMessageEnabled(opts)
 }
 
 func (a *App) newSyncWebhookEnqueuer(ctx context.Context, jobs chan<- syncWebhookEvent) func(syncWebhookEvent) {
@@ -147,6 +149,15 @@ func (a *App) runSyncWebhookWorker(ctx context.Context, opts SyncOptions, jobs <
 							fields,
 						)
 					}
+					if err := a.runSyncOnMessage(ctx, opts, evt); err != nil {
+						fields := evt.logFields()
+						fields["error"] = err.Error()
+						a.emitWarning(
+							"sync_on_message_failed",
+							fmt.Sprintf("warning: sync --on-message failed for %s: %v", evt.id(), err),
+							fields,
+						)
+					}
 				}()
 			}
 		}
@@ -160,6 +171,11 @@ func (a *App) runSyncWebhookWorker(ctx context.Context, opts SyncOptions, jobs <
 func (a *App) postSyncWebhookEvent(ctx context.Context, opts SyncOptions, evt syncWebhookEvent) error {
 	webhookURL := strings.TrimSpace(opts.WebhookURL)
 	if webhookURL == "" {
+		return nil
+	}
+	// Messages may be queued only for --on-message; honor an explicit
+	// --webhook-events list that leaves them out.
+	if evt.Kind == SyncWebhookEventMessage && len(opts.WebhookEvents) > 0 && !opts.WebhookEvents[SyncWebhookEventMessage] {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, syncWebhookRequestTimeout)

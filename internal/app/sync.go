@@ -78,6 +78,7 @@ type SyncOptions struct {
 	WebhookSecret       string
 	WebhookAllowPrivate bool
 	WebhookEvents       SyncWebhookEventSet // nil = messages only
+	OnMessage           []string            // command + args run per incoming message; {placeholders} filled in
 	afterHistorySync    func(*events.HistorySync)
 }
 

@@ -59,7 +59,9 @@ func (a *App) addSyncEventHandler(ctx context.Context, opts SyncOptions, message
 		enqueueWebhook = func(syncWebhookEvent) {}
 	}
 	enqueueWebhookMessage := newSyncWebhookMessageEnqueuer(enqueueWebhook)
-	if !opts.WebhookEvents.Enabled(SyncWebhookEventMessage) {
+	// --on-message needs messages queued even when --webhook-events leaves
+	// them out; postSyncWebhookEvent still drops them for the webhook.
+	if !opts.WebhookEvents.Enabled(SyncWebhookEventMessage) && !syncOnMessageEnabled(opts) {
 		enqueueWebhookMessage = func(wa.ParsedMessage) {}
 	}
 	handlerID := a.wa.AddEventHandler(func(evt any) {
