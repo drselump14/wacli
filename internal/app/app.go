@@ -129,6 +129,7 @@ type App struct {
 	connectGate             chan struct{}
 	sessionResolver         *readOnlySessionResolver
 	db                      *store.DB
+	mediaPreview            MediaPreviewSize // set by Sync from SyncOptions; read by media workers
 	statusMu                sync.Mutex
 	status                  *syncStatus
 	chatStateSync           chan struct{}

@@ -255,5 +255,16 @@ func (a *App) downloadMediaJob(ctx context.Context, job mediaJob) (downloaded bo
 	if err := a.db.MarkMediaDownloaded(info.ChatJID, info.MsgID, targetPath, now); err != nil {
 		return false, err
 	}
+	if a.mediaPreview.Enabled() && mediaPreviewable(info.MediaType) {
+		// Best effort: the download itself succeeded, so a preview that
+		// can't be made (e.g. an animated sticker) is only a warning.
+		if err := WriteMediaPreview(targetPath, a.mediaPreview); err != nil {
+			a.emitWarning(
+				"media_preview_failed",
+				fmt.Sprintf("media preview failed for %s/%s: %v", job.chatJID, job.msgID, err),
+				map[string]any{"chat_jid": job.chatJID, "msg_id": job.msgID, "error": err.Error()},
+			)
+		}
+	}
 	return true, nil
 }

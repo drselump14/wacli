@@ -65,6 +65,7 @@ type SyncOptions struct {
 	OnPairCode          func(string)
 	AfterConnect        func(context.Context) error
 	DownloadMedia       bool
+	MediaPreview        MediaPreviewSize // with DownloadMedia: also write a downscaled PNG next to each image/sticker
 	RefreshContacts     bool
 	RefreshGroups       bool
 	RefreshChannels     bool
@@ -156,6 +157,7 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (SyncResult, error) {
 	}
 
 	if opts.DownloadMedia {
+		a.mediaPreview = opts.MediaPreview
 		wait, cancelMedia, err := a.runMediaWorkers(syncCtx, mediaQ, 4)
 		if err != nil {
 			return SyncResult{}, err

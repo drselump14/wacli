@@ -20,6 +20,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 	var staleThreshold time.Duration
 	var presenceModeFlag string
 	var downloadMedia bool
+	var mediaPreviewFlag string
 	var refreshContacts bool
 	var refreshGroups bool
 	var refreshChannels bool
@@ -73,6 +74,13 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			mediaPreview, err := appPkg.ParseMediaPreviewSize(mediaPreviewFlag)
+			if err != nil {
+				return err
+			}
+			if mediaPreview.Enabled() && !downloadMedia {
+				return fmt.Errorf("--media-preview needs --download-media")
+			}
 			ctx, stop := signalContextWithEvents(out.NewEventWriter(os.Stderr, flags.events))
 			defer stop()
 
@@ -119,6 +127,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 				AllowQR:             false,
 				AfterConnect:        afterConnect,
 				DownloadMedia:       downloadMedia,
+				MediaPreview:        mediaPreview,
 				RefreshContacts:     refreshContacts,
 				RefreshGroups:       refreshGroups,
 				RefreshChannels:     refreshChannels,
@@ -157,6 +166,7 @@ func newSyncCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&presenceModeFlag, "presence-mode", string(appPkg.SyncPresenceModeNormal), "global sync presence behavior: normal or quiet")
 	cmd.Flags().StringVar(&sendSpacingFlag, "send-spacing", "", "pace delegated sends in follow mode by a fixed duration or random min-max range (e.g. 2s or 500ms-5s; default: disabled)")
 	cmd.Flags().BoolVar(&downloadMedia, "download-media", false, "download media in the background during sync")
+	cmd.Flags().StringVar(&mediaPreviewFlag, "media-preview", "", "with --download-media, also write a downscaled PNG (<file>"+appPkg.MediaPreviewSuffix+") fitting WxH next to each downloaded image or sticker, e.g. 480x300")
 	cmd.Flags().BoolVar(&refreshContacts, "refresh-contacts", false, "refresh contacts from session store into local DB")
 	cmd.Flags().BoolVar(&refreshGroups, "refresh-groups", false, "refresh joined groups and participant snapshots (live)")
 	cmd.Flags().BoolVar(&refreshChannels, "refresh-channels", false, "refresh subscribed channels (live) into local DB")
